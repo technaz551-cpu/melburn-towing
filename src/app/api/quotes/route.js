@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import Quote from "@/models/Quote";
+import {
+  clampString,
+  FIELD_LIMITS,
+  isRateLimited,
+} from "@/lib/publicApi";
 
 const REQUIRED_FIELDS = [
   "fullName",
@@ -12,12 +17,22 @@ const REQUIRED_FIELDS = [
   "service",
 ];
 
-function cleanString(value) {
-  return typeof value === "string" ? value.trim() : "";
+function cleanString(value, maxLength = FIELD_LIMITS.medium) {
+  return clampString(value, maxLength);
 }
 
 export async function POST(request) {
   try {
+    if (isRateLimited(request)) {
+      return NextResponse.json(
+        {
+          error:
+            "Too many submissions from your connection. Please wait a minute and try again.",
+        },
+        { status: 429 },
+      );
+    }
+
     const body = await request.json();
     const missing = REQUIRED_FIELDS.filter(
       (field) => !cleanString(body[field]),
@@ -44,15 +59,21 @@ export async function POST(request) {
     await connectMongo();
 
     await Quote.create({
-      fullName: cleanString(body.fullName),
-      phone: cleanString(body.phone),
-      email,
-      vehicle: cleanString(body.vehicle),
-      pickup: cleanString(body.pickup),
-      dropoff: cleanString(body.dropoff),
-      service: cleanString(body.service),
-      preferredDateTime: cleanString(body.preferredDateTime),
-      additionalDetails: cleanString(body.additionalDetails),
+      fullName: cleanString(body.fullName, FIELD_LIMITS.short),
+      phone: cleanString(body.phone, FIELD_LIMITS.short),
+      email: cleanString(email, FIELD_LIMITS.email),
+      vehicle: cleanString(body.vehicle, FIELD_LIMITS.medium),
+      pickup: cleanString(body.pickup, FIELD_LIMITS.medium),
+      dropoff: cleanString(body.dropoff, FIELD_LIMITS.medium),
+      service: cleanString(body.service, FIELD_LIMITS.short),
+      preferredDateTime: cleanString(
+        body.preferredDateTime,
+        FIELD_LIMITS.short,
+      ),
+      additionalDetails: cleanString(
+        body.additionalDetails,
+        FIELD_LIMITS.long,
+      ),
       status: "New",
     });
 

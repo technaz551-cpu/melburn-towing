@@ -1,6 +1,7 @@
 import { Geist, Geist_Mono } from "next/font/google";
 import Header from "@/components/Header";
 import ScrollToTop from "@/components/ScrollToTop";
+import { getSiteUrl } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,10 +14,34 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const siteUrl = getSiteUrl();
+const defaultTitle = "Melbourne Towing | Towing & Transport";
+const defaultDescription =
+  "Melbourne Towing provides vehicle towing and transport information, services, and quote requests across Melbourne.";
+
 export const metadata = {
-  title: "Melbourne Towing | Towing & Transport",
-  description:
-    "Melbourne Towing provides vehicle towing and transport information, services, and quote requests across Melbourne.",
+  metadataBase: siteUrl ? new URL(siteUrl) : undefined,
+  title: {
+    default: defaultTitle,
+    template: "%s | Melbourne Towing",
+  },
+  description: defaultDescription,
+  openGraph: {
+    type: "website",
+    locale: "en_AU",
+    title: defaultTitle,
+    description: defaultDescription,
+    siteName: "Melbourne Towing",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: defaultTitle,
+    description: defaultDescription,
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
 };
 
 export default function RootLayout({ children }) {

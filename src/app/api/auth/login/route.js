@@ -5,9 +5,20 @@ import {
   signAdminToken,
 } from "@/lib/auth";
 import { INVALID_LOGIN_MESSAGE } from "@/lib/authMessages";
+import { isRateLimited } from "@/lib/publicApi";
+import { secureCompare } from "@/lib/secureCompare";
 
 export async function POST(request) {
   try {
+    if (
+      isRateLimited(request, { windowMs: 60_000, max: 20 })
+    ) {
+      return NextResponse.json(
+        { ok: false, error: "Too many sign-in attempts. Please try again later." },
+        { status: 429 },
+      );
+    }
+
     const adminEmail = process.env.ADMIN_EMAIL;
     const adminPassword = process.env.ADMIN_PASSWORD;
     const jwtSecret = process.env.JWT_SECRET;
@@ -30,7 +41,10 @@ export async function POST(request) {
       );
     }
 
-    if (email !== adminEmail || password !== adminPassword) {
+    if (
+      !secureCompare(email, adminEmail) ||
+      !secureCompare(password, adminPassword)
+    ) {
       return NextResponse.json(
         { ok: false, error: INVALID_LOGIN_MESSAGE },
         { status: 401 },

@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import { connectMongo } from "@/lib/mongodb";
 import Booking from "@/models/Booking";
+import {
+  clampString,
+  FIELD_LIMITS,
+  isRateLimited,
+} from "@/lib/publicApi";
 
 const REQUIRED_FIELDS = [
   "name",
@@ -18,12 +23,22 @@ const REQUIRED_FIELDS = [
   "serviceType",
 ];
 
-function cleanString(value) {
-  return typeof value === "string" ? value.trim() : "";
+function cleanString(value, maxLength = FIELD_LIMITS.medium) {
+  return clampString(value, maxLength);
 }
 
 export async function POST(request) {
   try {
+    if (isRateLimited(request)) {
+      return NextResponse.json(
+        {
+          error:
+            "Too many submissions from your connection. Please wait a minute and try again.",
+        },
+        { status: 429 },
+      );
+    }
+
     const body = await request.json();
     const missing = REQUIRED_FIELDS.filter(
       (field) => !cleanString(body[field]),
@@ -50,21 +65,24 @@ export async function POST(request) {
     await connectMongo();
 
     await Booking.create({
-      name: cleanString(body.name),
-      phone: cleanString(body.phone),
-      email,
-      vehicleType: cleanString(body.vehicleType),
-      pickupAddress: cleanString(body.pickupAddress),
-      pickupSuburb: cleanString(body.pickupSuburb),
-      pickupState: cleanString(body.pickupState),
-      pickupPostcode: cleanString(body.pickupPostcode),
-      dropoffAddress: cleanString(body.dropoffAddress),
-      dropoffSuburb: cleanString(body.dropoffSuburb),
-      dropoffState: cleanString(body.dropoffState),
-      dropoffPostcode: cleanString(body.dropoffPostcode),
-      serviceType: cleanString(body.serviceType),
-      preferredDateTime: cleanString(body.preferredDateTime),
-      additionalNotes: cleanString(body.additionalNotes),
+      name: cleanString(body.name, FIELD_LIMITS.short),
+      phone: cleanString(body.phone, FIELD_LIMITS.short),
+      email: cleanString(email, FIELD_LIMITS.email),
+      vehicleType: cleanString(body.vehicleType, FIELD_LIMITS.short),
+      pickupAddress: cleanString(body.pickupAddress, FIELD_LIMITS.medium),
+      pickupSuburb: cleanString(body.pickupSuburb, FIELD_LIMITS.short),
+      pickupState: cleanString(body.pickupState, FIELD_LIMITS.short),
+      pickupPostcode: cleanString(body.pickupPostcode, 16),
+      dropoffAddress: cleanString(body.dropoffAddress, FIELD_LIMITS.medium),
+      dropoffSuburb: cleanString(body.dropoffSuburb, FIELD_LIMITS.short),
+      dropoffState: cleanString(body.dropoffState, FIELD_LIMITS.short),
+      dropoffPostcode: cleanString(body.dropoffPostcode, 16),
+      serviceType: cleanString(body.serviceType, FIELD_LIMITS.short),
+      preferredDateTime: cleanString(
+        body.preferredDateTime,
+        FIELD_LIMITS.short,
+      ),
+      additionalNotes: cleanString(body.additionalNotes, FIELD_LIMITS.long),
       status: "New",
     });
 
