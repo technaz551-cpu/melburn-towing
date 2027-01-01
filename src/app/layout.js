@@ -1,0 +1,37 @@
+import { Geist, Geist_Mono } from "next/font/google";
+import Header from "@/components/Header";
+import ScrollToTop from "@/components/ScrollToTop";
+import "./globals.css";
+
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+export const metadata = {
+  title: "Melbourne Towing | Towing & Transport",
+  description:
+    "Melbourne Towing provides vehicle towing and transport information, services, and quote requests across Melbourne.",
+};
+
+export default function RootLayout({ children }) {
+  return (
+    <html
+      lang="en"
+      className={`${geistSans.variable} ${geistMono.variable} min-h-full antialiased`}
+    >
+      <body className="flex min-h-full min-w-0 flex-col overflow-x-clip bg-white text-foreground">
+        <ScrollToTop />
+        <div className="shrink-0">
+          <Header />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col">{children}</div>
+      </body>
+    </html>
+  );
+}
